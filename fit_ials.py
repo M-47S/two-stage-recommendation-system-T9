@@ -2,7 +2,7 @@ from polars import DataFrame
 from implicit.als import AlternatingLeastSquares
 from faiss import IndexFlatIP
 import optuna
-from numpy import ndarray, random
+from numpy import ndarray, random, array
 from scipy.sparse import csr_matrix
 
 from logging import Logger
@@ -24,6 +24,7 @@ DATA: Dict[str, Tuple[List[Any], List[Any]]] = {
     "Train": [],
     "Test": []
 }
+VERBOSE: bool = False
 EVAL_FUNCTION: Callable[[List[Any], List[Any]], float] | None = None
 SEED: int = 47
 TOP_K = 10
@@ -54,10 +55,10 @@ def __fit_model(params: Dict[str, Any]) -> ALSLike:
     return model
 
 def __objective(trial: optuna.Trial):
-    factors = trial.suggest_int("factors", low=32, high=512, step=32)
+    factors = trial.suggest_int("factors", low=32, high=256, log=True)
     alpha = trial.suggest_float("alpha", low=1.0, high=100.0, log=True)
-    regularization = trial.suggest_float("regularization", low=0.01, high=10, log=True)
-    iterations = trial.suggest_int("iterations", low=10, high=40)
+    regularization = trial.suggest_float("regularization", low=0.01, high=10.0, log=True)
+    iterations = trial.suggest_int("iterations", low=10, high=20)
     
     params = {
         "factors": factors,
@@ -71,20 +72,20 @@ def __objective(trial: optuna.Trial):
     U_embs = model.user_factors
     I_embs = model.item_factors
     
-    user_ids = DATA["Test"].keys()
+    user_ids = array(list(DATA["Test"].keys()))
     Y_rels = DATA["Test"].values()
     
     u_embs = U_embs[user_ids]
     Y_recs = __search(I_embs, u_embs)
     
-    score = 0
+    summary = 0
     
     for y_rec, y_rel in zip(Y_recs, Y_rels):
-        score += EVAL_FUNCTION(y_rec, y_rel, TOP_K)
+        summary += EVAL_FUNCTION(y_rec, y_rel, TOP_K)
     
-    score = score / len(user_ids)
+    score = summary / len(user_ids)
     
-    return score
+    return round(score)
 
 def set_top_k(k: int) -> None:
     global TOP_K
@@ -102,9 +103,12 @@ def start_train(
     train_set: csr_matrix, # [X_train] - User_Items matrix
     test_set: Dict[int, List], # user_id: y_rel
     eval_func: Callable[[List[Any], List[Any]], float] | None = None, # Function(y_rec, y_rel)
-    n_trials: int = 50 
+    n_trials: int = 50,
+    verbose: bool = False 
 ) -> ALSLike:
-    global EVAL_FUNCTION, DATA
+    global EVAL_FUNCTION, DATA, VERBOSE
+    
+    VERBOSE = verbose
             
     if eval_func is None:
         EVAL_FUNCTION = __base_eval
@@ -122,7 +126,7 @@ def start_train(
     study.optimize(
         __objective,
         n_trials=n_trials,
-        show_progress_bar=True
+        show_progress_bar=VERBOSE
     )
     
     params = study.best_params
