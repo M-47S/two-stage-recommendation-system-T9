@@ -6,3 +6,5 @@
 **/*_venv
 **/*.env
 !**/*.env.template
+
+**/*cache*
