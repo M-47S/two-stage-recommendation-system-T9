@@ -8,3 +8,6 @@
 !**/*.env.template
 
 **/*cache*
+
+/mlflow/*
+!/mlflow/mlflow.db

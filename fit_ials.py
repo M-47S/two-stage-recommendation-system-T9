@@ -18,8 +18,10 @@ DATA: Dict[str, Any] = {}
 
 class ALSLike(Protocol):
     def fit(self, data: csr_matrix) -> "ALSLike": ...
+    
     @property
     def user_factors(self) -> np.ndarray: ...
+    
     @property
     def item_factors(self) -> np.ndarray: ...
 
@@ -109,7 +111,7 @@ def _search(keys: np.ndarray, queries: np.ndarray, k: int) -> np.ndarray:
     return I
 
 
-def _fit_model(params: Dict[str, Any]) -> AlternatingLeastSquares:
+def _fit_model(params: Dict[str, Any]) -> ALSLike:
     model = AlternatingLeastSquares(**params, random_state=SEED)
     model.fit(DATA["Train"])
     return model
@@ -161,7 +163,7 @@ def start_train(
     eval_func: Optional[Callable[[List[Any], List[Any], int], float]] = None,
     n_trials: int = 50,
     verbose: bool = False,
-) -> Tuple[AlternatingLeastSquares, Dict[str, Any]]:
+) -> Tuple[ALSLike, Dict[str, Any]]:
     global EVAL_FUNCTION, DATA
     EVAL_FUNCTION = eval_func or _recall
     DATA = {
