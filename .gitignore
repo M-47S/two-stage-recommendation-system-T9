@@ -1,8 +1,12 @@
 
 #Игнорируем тяжелые данные - для этого есть S3 хранилища
-/data/*
-!/data/*.dvc
+/data
 
 **/*_venv
 **/*.env
 !**/*.env.template
+
+**/*cache*
+
+/mlflow/*
+!/mlflow/mlflow.db
