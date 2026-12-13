@@ -8,6 +8,11 @@ from gensim.models import Word2Vec, KeyedVectors
 import faiss
 from mlflow import pyfunc
 
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+)
+
 LOGGER = logging.getLogger(__name__)
 
 SEED: int = 47
